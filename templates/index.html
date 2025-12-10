@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dyson Index Estimator</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Crimson+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+    <style>
+        :root {
+            --bg: #fafaf8;
+            --surface: #ffffff;
+            --text: #1a1a1a;
+            --text-secondary: #6b6b6b;
+            --accent: #2c5f8d;
+            --accent-light: #4a8bc2;
+            --border: #e0e0e0;
+            --shadow: rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Crimson Pro', serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .subtitle {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+            letter-spacing: 0.02em;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 16px var(--shadow);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--accent);
+            font-family: 'Crimson Pro', serif;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 400;
+        }
+
+        textarea, input[type="number"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            resize: vertical;
+            transition: all 0.2s ease;
+        }
+
+        textarea:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(44, 95, 141, 0.1);
+        }
+
+        textarea {
+            min-height: 120px;
+        }
+
+        .generate-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            align-items: end;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        button:hover {
+            background: var(--accent-light);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--text-secondary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--text);
+        }
+
+        #result {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: var(--bg);
+            border-left: 4px solid var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        #result h3 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        #result p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .beta-value {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin: 0.5rem 0;
+        }
+
+        #plot {
+            margin-top: 2rem;
+            min-height: 400px;
+        }
+
+        #plot2 {
+            margin-top: 2rem;
+            min-height: 400px;
+        }
+
+        .error {
+            color: #c53030;
+            background: #fff5f5;
+            padding: 1rem;
+            border-left: 4px solid #c53030;
+            margin-top: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .info-text {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-style: italic;
+            margin-top: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .generate-controls {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Dyson Index Estimator</h1>
+            <p class="subtitle">β-Hermite Ensemble Eigenvalue Spacing Analysis</p>
+        </header>
+
+        <div class="card">
+            <div class="card-title">Generate Test Data</div>
+            <div class="generate-controls">
+                <div class="input-group">
+                    <label for="matrix-size">Matrix Size (n)</label>
+                    <input type="number" id="matrix-size" value="100" min="10" max="1000">
+                </div>
+                <div class="input-group">
+                    <label for="beta-gen">β Value</label>
+                    <input type="number" id="beta-gen" value="1" min="0.1" max="4" step="0.1">
+                </div>
+                <button id="generate-btn" class="btn-secondary">Generate</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Eigenvalue Spacings</div>
+            <label for="spacings-input">Enter spacings (space or comma separated)</label>
+            <textarea id="spacings-input" placeholder="0.234 1.456 0.892 1.234 0.567..."></textarea>
+            <p class="info-text">Enter raw eigenvalue spacings or generate synthetic data above</p>
+        </div>
+
+        <div class="card">
+            <button id="estimate-btn">Estimate β (All Methods)</button>
+            <div id="result" style="display: none;">
+                <h3>Maximum Likelihood Estimates</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0;">
+                    <div>
+                        <p style="font-size: 0.75rem; margin-bottom: 0.25rem;">Wigner MLE</p>
+                        <div class="beta-value" style="font-size: 1.5rem;">β = <span id="beta-value-1">—</span></div>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.75rem; margin-bottom: 0.25rem;">Generalized Gamma MLE</p>
+                        <div class="beta-value" style="font-size: 1.5rem;">β = <span id="beta-value-2">—</span></div>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.75rem; margin-bottom: 0.25rem;">Empirical Data MLE</p>
+                        <div class="beta-value" style="font-size: 1.5rem;">β = <span id="beta-value-3">—</span></div>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.75rem; margin-bottom: 0.25rem;">Ratio Surmise MLE</p>
+                        <div class="beta-value" style="font-size: 1.5rem;">β = <span id="beta-value-4">—</span></div>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.75rem; margin-bottom: 0.25rem;">Empirical Ratio Data MLE</p>
+                        <div class="beta-value" style="font-size: 1.5rem;">β = <span id="beta-value-5">—</span></div>
+                    </div>
+                </div>
+                <p><span id="spacing-count">—</span> spacings analyzed</p>
+            </div>
+            <div id="error" class="error" style="display: none;"></div>
+        </div>
+
+        <div id="plot"></div>
+        <div id="plot2"></div>
+    </div>
+
+    <script>
+        const generateBtn = document.getElementById('generate-btn');
+        const estimateBtn = document.getElementById('estimate-btn');
+        const spacingsInput = document.getElementById('spacings-input');
+        const resultDiv = document.getElementById('result');
+        const errorDiv = document.getElementById('error');
+        const betaValue1 = document.getElementById('beta-value-1');
+        const betaValue2 = document.getElementById('beta-value-2');
+        const betaValue3 = document.getElementById('beta-value-3');
+        const betaValue4 = document.getElementById('beta-value-4');
+        const betaValue5 = document.getElementById('beta-value-5');
+        const spacingCount = document.getElementById('spacing-count');
+        const plotDiv = document.getElementById('plot');
+        const plotDiv2 = document.getElementById('plot2');
+
+        generateBtn.addEventListener('click', async () => {
+            const n = document.getElementById('matrix-size').value;
+            const beta = document.getElementById('beta-gen').value;
+
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Generating...';
+
+            try {
+                const response = await fetch('/generate_spacings', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ n: parseInt(n), beta: parseFloat(beta) })
+                });
+
+                const data = await response.json();
+                spacingsInput.value = data.spacings.map(s => s.toFixed(6)).join(' ');
+                
+                errorDiv.style.display = 'none';
+            } catch (error) {
+                errorDiv.textContent = 'Error generating spacings: ' + error.message;
+                errorDiv.style.display = 'block';
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Generate';
+            }
+        });
+
+        estimateBtn.addEventListener('click', async () => {
+            const spacings = spacingsInput.value;
+
+            if (!spacings.trim()) {
+                errorDiv.textContent = 'Please enter spacing data or generate synthetic data.';
+                errorDiv.style.display = 'block';
+                resultDiv.style.display = 'none';
+                return;
+            }
+
+            estimateBtn.disabled = true;
+            estimateBtn.textContent = 'Computing...';
+
+            try {
+                const response = await fetch('/estimate_beta', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ spacings: spacings })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error);
+                }
+
+                const data = await response.json();
+                
+                betaValue1.textContent = data.beta_estimates.wigner.toFixed(3);
+                betaValue2.textContent = data.beta_estimates.gg.toFixed(3);
+                betaValue3.textContent = data.beta_estimates.empirical.toFixed(3);
+                betaValue4.textContent = data.beta_estimates.ratio_surmise.toFixed(3);
+                betaValue5.textContent = data.beta_estimates.ratio_empirical.toFixed(3);
+                spacingCount.textContent = data.spacing_count;
+                resultDiv.style.display = 'block';
+                errorDiv.style.display = 'none';
+
+                // Plot histogram and Wigner surmise curves
+                const trace1 = {
+                    x: data.histogram.x,
+                    y: data.histogram.y,
+                    type: 'bar',
+                    name: 'Empirical Spacings Distribution',
+                    marker: {
+                        color: 'rgba(44, 95, 141, 0.6)',
+                        line: {
+                            color: 'rgba(44, 95, 141, 1)',
+                            width: 1
+                        }
+                    }
+                };
+
+                const trace2 = {
+                    x: data.curves.wigner.x,
+                    y: data.curves.wigner.y,
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: `Wigner (β=${data.beta_estimates.wigner.toFixed(3)})`,
+                    line: {
+                        color: '#2c5f8d',
+                        width: 3
+                    }
+                };
+
+                const trace3 = {
+                    x: data.curves.gg.x,
+                    y: data.curves.gg.y,
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: `Generalized Gamma (β=${data.beta_estimates.gg.toFixed(3)})`,
+                    line: {
+                        color: '#8b5a3c',
+                        width: 3,
+                        dash: 'dash'
+                    }
+                };
+
+                const trace4 = {
+                    x: data.curves.empirical.x,
+                    y: data.curves.empirical.y,
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: `Empirical (β=${data.beta_estimates.empirical.toFixed(3)})`,
+                    line: {
+                        color: '#6b8b3c',
+                        width: 3,
+                        dash: 'dot'
+                    }
+                };
+
+                const trace5 = {
+                    x: data.ratio_histogram.x,
+                    y: data.ratio_histogram.y,
+                    type: 'bar',
+                    name: `Empirical Ratios Distribution`,
+                    marker: {
+                        color: 'rgba(141, 95, 44, 0.6)',
+                        line: {
+                            color: 'rgba(141, 95, 44, 1)',
+                            width: 1
+                        }
+                    }
+                };
+                
+                const trace6 = {
+                    x: data.curves.ratio_surmise.x,
+                    y: data.curves.ratio_surmise.y,
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: `Ratio Surmise (β=${data.beta_estimates.ratio_surmise.toFixed(3)})`,
+                    line: {
+                        color: '#8d5f2c',
+                        width: 3
+                    }
+                };
+
+                const trace7 = {
+                    x: data.curves.ratio_empirical.x,
+                    y: data.curves.ratio_empirical.y,
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: `Ratio Empirical (β=${data.beta_estimates.ratio_empirical.toFixed(3)})`,
+                    line: {
+                        color: '#3c5a8b',
+                        width: 3,
+                        dash: 'dash'
+                    }
+                };
+
+                const layout = {
+                    title: {
+                        text: 'Eigenvalue Spacing Distribution (Local Normalization)',
+                        font: {
+                            family: 'Crimson Pro, serif',
+                            size: 20,
+                            color: '#1a1a1a'
+                        }
+                    },
+                    xaxis: {
+                        title: 'Spacing (s)',
+                        font: { family: 'JetBrains Mono, monospace', size: 12 },
+                        gridcolor: '#e0e0e0'
+                    },
+                    yaxis: {
+                        title: 'P(s)',
+                        font: { family: 'JetBrains Mono, monospace', size: 12 },
+                        gridcolor: '#e0e0e0'
+                    },
+                    plot_bgcolor: '#fafaf8',
+                    paper_bgcolor: '#ffffff',
+                    font: {
+                        family: 'JetBrains Mono, monospace',
+                        size: 11,
+                        color: '#6b6b6b'
+                    },
+                    showlegend: true,
+                    legend: {
+                        x: 0.65,
+                        y: 0.95,
+                        bgcolor: 'rgba(255, 255, 255, 0.9)',
+                        bordercolor: '#e0e0e0',
+                        borderwidth: 1
+                    }
+                };
+
+                const layout2 = {
+                    title: {
+                        text: 'Ratio Distribution',
+                        font: {
+                            family: 'Crimson Pro, serif',
+                            size: 20,
+                            color: '#1a1a1a'
+                        }
+                    },
+                    xaxis: {
+                        title: 'Ratios (r)',
+                        font: { family: 'JetBrains Mono, monospace', size: 12 },
+                        gridcolor: '#e0e0e0'
+                    },
+                    yaxis: {
+                        title: 'P(r)',
+                        font: { family: 'JetBrains Mono, monospace', size: 12 },
+                        gridcolor: '#e0e0e0'
+                    },
+                    plot_bgcolor: '#fafaf8',
+                    paper_bgcolor: '#ffffff',
+                    font: {
+                        family: 'JetBrains Mono, monospace',
+                        size: 11,
+                        color: '#6b6b6b'
+                    },
+                    showlegend: true,
+                    legend: {
+                        x: 0.65,
+                        y: 0.95,
+                        bgcolor: 'rgba(255, 255, 255, 0.9)',
+                        bordercolor: '#e0e0e0',
+                        borderwidth: 1
+                    }
+                };
+
+                const config = {
+                    responsive: true,
+                    displayModeBar: true,
+                    displaylogo: false
+                };
+
+                Plotly.newPlot(plotDiv, [trace1, trace2, trace3, trace4], layout, config);
+
+                Plotly.newPlot(plotDiv2, [trace5, trace6, trace7], layout2, config);
+
+            } catch (error) {
+
+                errorDiv.textContent = error.message;
+                errorDiv.style.display = 'block';
+                resultDiv.style.display = 'none';
+            } finally {
+                estimateBtn.disabled = false;
+                estimateBtn.textContent = 'Estimate β (MLE)';
+            }
+        });
+    </script>
+</body>
+</html>
